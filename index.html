@@ -562,36 +562,36 @@ $('#brBack').onclick=()=>$('#breastEndSheet').classList.remove('show');
 $('#brSave').onclick=()=>{
   const r=state.timers.breast;if(!r){$('#breastEndSheet').classList.remove('show');return;}
   const ml=parseInt($('#brMl').value,10);
-  delete state.timers.breast;state.timersMod=Date.now();
+  clearTimer('breast');
   const e={id:uid(),type:'breast',t:r.t,end:Date.now(),mod:Date.now(),...r.extra};
   if(side)e.side=side;else delete e.side;
   if(ml>0)e.ml=ml;
   state.entries.push(e);
   if(e.side){state.lastSide=e.side;side=e.side==='ימין'?'שמאל':'ימין';}
   $('#breastEndSheet').classList.remove('show');save();
-  toast(`🤱 הנקה: ${dur(e.end-e.t)}${e.ml?' + בקבוק '+e.ml+' מ״ל':''}`,()=>{state.timers.breast=r;state.timersMod=Date.now();removeEntry(e.id);});
+  toast(`🤱 הנקה: ${dur(e.end-e.t)}${e.ml?' + בקבוק '+e.ml+' מ״ל':''}`,()=>{setTimer('breast',r);removeEntry(e.id);});
   if(navigator.vibrate)navigator.vibrate(30);
 };
 $('#brDiscard').onclick=()=>{
-  const r=state.timers.breast;delete state.timers.breast;state.timersMod=Date.now();
+  const r=state.timers.breast;clearTimer('breast');
   $('#breastEndSheet').classList.remove('show');save();
-  toast('סשן ההנקה בוטל',()=>{state.timers.breast=r;state.timersMod=Date.now();save();});
+  toast('סשן ההנקה בוטל',()=>{setTimer('breast',r);save();});
 };
 $('#sleepBtn').onclick=()=>toggleTimer('sleep');
 $('#tummyBtn').onclick=()=>toggleTimer('tummy');
 function toggleTimer(type,extra={}){
   const running=state.timers[type];
   if(running){
-    delete state.timers[type];state.timersMod=Date.now();
+    clearTimer(type);
     const e={id:uid(),type,t:running.t,end:Date.now(),mod:Date.now(),...running.extra};
     if(type==='breast'&&side)e.side=side;
     state.entries.push(e);
     if(type==='breast'&&e.side){state.lastSide=e.side;side=e.side==='ימין'?'שמאל':'ימין';}
     save();
-    toast(`${TYPES[type].em} ${TYPES[type].name}: ${dur(e.end-e.t)}`,()=>{state.timers[type]=running;state.timersMod=Date.now();removeEntry(e.id);});
+    toast(`${TYPES[type].em} ${TYPES[type].name}: ${dur(e.end-e.t)}`,()=>{setTimer(type,running);removeEntry(e.id);});
   }else{
-    state.timers[type]={t:Date.now(),extra};state.timersMod=Date.now();save();
-    toast(`${TYPES[type].em} ${TYPES[type].name} התחיל/ה`,()=>{delete state.timers[type];state.timersMod=Date.now();save();});
+    setTimer(type,{t:Date.now(),extra});save();
+    toast(`${TYPES[type].em} ${TYPES[type].name} התחיל/ה`,()=>{clearTimer(type);save();});
   }
   if(navigator.vibrate)navigator.vibrate(30);
 }
@@ -625,6 +625,34 @@ $('#medSave').onclick=()=>{
   state.meds=state.meds.filter(m=>m.name!==name);state.meds.unshift({name,dose});state.meds=state.meds.slice(0,8);state.medsMod=Date.now();
   $('#medSheet').classList.remove('show');addEntry('med',{med:name,dose});
 };
+
+/* ===== timers: each one syncs on its own, so several can run at once from different phones ===== */
+function setTimer(k,v){state.timers[k]=v;state.timerMods={...(state.timerMods||{}),[k]:Date.now()};state.timersMod=Date.now();}
+function clearTimer(k){delete state.timers[k];state.timerMods={...(state.timerMods||{}),[k]:Date.now()};state.timersMod=Date.now();}
+// per timer, the side that changed it last wins; an older app version (no per-timer stamps) counts as one stamp for all
+function mergeTimers(a,b){
+  const keys=new Set([...Object.keys(a.timers||{}),...Object.keys(a.timerMods||{}),...Object.keys(b.timers||{}),...Object.keys(b.timerMods||{})]);
+  const mod=(d,k)=>d.timerMods?(d.timerMods[k]||0):(d.timersMod||0);
+  const timers={},timerMods={};
+  keys.forEach(k=>{const w=mod(b,k)>mod(a,k)?b:a;timerMods[k]=mod(w,k);if(w.timers&&w.timers[k])timers[k]=w.timers[k];});
+  return {timers,timerMods,timersMod:Math.max(a.timersMod||0,b.timersMod||0)};
+}
+// the same session ended on both phones → keep one record (same type + same start to the millisecond)
+const SESSION_TYPES=['breast','bottle','pump','sleep','tummy'];
+function dedupSessions(entries,deleted){
+  const seen=new Map(),drop=[];
+  entries.slice().sort((x,y)=>(x.end||x.t)-(y.end||y.t)).forEach(e=>{
+    if(!SESSION_TYPES.includes(e.type)||!e.end||e.t%1000===0)return;
+    const k=e.type+'|'+e.t,o=seen.get(k);
+    if(!o){seen.set(k,e);return;}
+    const loser=(!o.ml&&e.ml)?o:e;          // prefer the one that has an amount
+    if(loser===o)seen.set(k,e);
+    drop.push(loser.id);
+  });
+  if(!drop.length)return entries;
+  drop.forEach(id=>deleted.push(id));
+  return entries.filter(e=>!drop.includes(e.id));
+}
 
 /* ================= edit ================= */
 let editing=null,editIsNew=false;
@@ -866,8 +894,8 @@ function renderBottleSession(){
 }
 $('#bottleSession').onclick=()=>{
   if(!state.timers.bottle){
-    state.timers.bottle={t:Date.now(),extra:{}};state.timersMod=Date.now();save();
-    toast('🍼 האכלה בבקבוק התחילה',()=>{delete state.timers.bottle;state.timersMod=Date.now();save();});
+    setTimer('bottle',{t:Date.now(),extra:{}});save();
+    toast('🍼 האכלה בבקבוק התחילה',()=>{clearTimer('bottle');save();});
   }else{
     $('#beMl').value='';$('#beClock').textContent=clock(Date.now()-state.timers.bottle.t);
     $('#bottleEndSheet').classList.add('show');setTimeout(()=>$('#beMl').focus(),100);
@@ -880,15 +908,15 @@ $('#beSave').onclick=()=>{
   const r=state.timers.bottle;if(!r){$('#bottleEndSheet').classList.remove('show');return;}
   const ml=parseInt($('#beMl').value,10);
   if(!ml||ml<1){$('#beMl').focus();toast('הזינו כמה מ״ל');return;}
-  delete state.timers.bottle;state.timersMod=Date.now();
+  clearTimer('bottle');
   const e={id:uid(),type:'bottle',t:r.t,end:Date.now(),ml,mod:Date.now()};
   state.entries.push(e);$('#bottleEndSheet').classList.remove('show');save();
-  toast(`🍼 בקבוק ${ml} מ״ל · ${dur(e.end-e.t)}`,()=>{state.timers.bottle=r;state.timersMod=Date.now();removeEntry(e.id);});
+  toast(`🍼 בקבוק ${ml} מ״ל · ${dur(e.end-e.t)}`,()=>{setTimer('bottle',r);removeEntry(e.id);});
 };
 $('#beDiscard').onclick=()=>{
-  const r=state.timers.bottle;delete state.timers.bottle;state.timersMod=Date.now();
+  const r=state.timers.bottle;clearTimer('bottle');
   $('#bottleEndSheet').classList.remove('show');save();
-  toast('הסשן בוטל',()=>{state.timers.bottle=r;state.timersMod=Date.now();save();});
+  toast('הסשן בוטל',()=>{setTimer('bottle',r);save();});
 };
 /* ================= pumping session with countdown ================= */
 let audioCtx=null,peSide='שניהם';
@@ -936,8 +964,8 @@ $$('[data-pmin]').forEach(b=>b.onclick=()=>{
   try{if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();audioCtx.resume();}catch(e){}
   if('Notification' in window&&Notification.permission==='default'){try{Notification.requestPermission().catch(()=>{});}catch(e){}}
   const min=+b.dataset.pmin;
-  state.timers.pump={t:Date.now(),len:min*60000,extra:{side:pside}};state.timersMod=Date.now();save();
-  toast(`🥛 שאיבה התחילה · ${min} דק׳${connected()?' · מייל יישלח בסוף':''}`,()=>{delete state.timers.pump;state.timersMod=Date.now();save();});
+  setTimer('pump',{t:Date.now(),len:min*60000,extra:{side:pside}});save();
+  toast(`🥛 שאיבה התחילה · ${min} דק׳${connected()?' · מייל יישלח בסוף':''}`,()=>{clearTimer('pump');save();});
   if(navigator.vibrate)navigator.vibrate(30);renderPumpSession();
 });
 $('#pumpRun').onclick=openPumpEnd;
@@ -949,15 +977,15 @@ $('#peSave').onclick=()=>{
   const r=state.timers.pump;if(!r){$('#pumpEndSheet').classList.remove('show');return;}
   const ml=parseInt($('#peMl').value,10);
   if(!ml||ml<1){$('#peMl').focus();toast('הזינו כמה מ״ל נשאבו');return;}
-  delete state.timers.pump;state.timersMod=Date.now();
+  clearTimer('pump');
   const e={id:uid(),type:'pump',t:r.t,end:Math.min(Date.now(),r.t+r.len),ml,side:peSide,mod:Date.now()};
   state.entries.push(e);$('#pumpEndSheet').classList.remove('show');save();
-  toast(`🥛 שאיבה ${ml} מ״ל · התחלה ${hm(e.t)}`,()=>{state.timers.pump=r;state.timersMod=Date.now();removeEntry(e.id);});
+  toast(`🥛 שאיבה ${ml} מ״ל · התחלה ${hm(e.t)}`,()=>{setTimer('pump',r);removeEntry(e.id);});
 };
 $('#peDiscard').onclick=()=>{
-  const r=state.timers.pump;delete state.timers.pump;state.timersMod=Date.now();
+  const r=state.timers.pump;clearTimer('pump');
   $('#pumpEndSheet').classList.remove('show');save();
-  toast('סשן השאיבה בוטל',()=>{state.timers.pump=r;state.timersMod=Date.now();save();});
+  toast('סשן השאיבה בוטל',()=>{setTimer('pump',r);save();});
 };
 // when the app comes back to the screen, catch a countdown that ended meanwhile
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderPumpSession();});
@@ -1042,7 +1070,8 @@ function merge(remote){
   if((remote.alerts?.mod||0)>(state.alerts?.mod||0))state.alerts=remote.alerts;
   if((remote.profileMod||0)>(state.profileMod||0)){state.profile=remote.profile;state.profileMod=remote.profileMod;}
   if((remote.medsMod||0)>(state.medsMod||0)){state.meds=remote.meds;state.medsMod=remote.medsMod;}
-  if((remote.timersMod||0)>(state.timersMod||0)){state.timers=remote.timers||{};state.timersMod=remote.timersMod;}
+  Object.assign(state,mergeTimers(state,remote));
+  state.entries=dedupSessions(state.entries,state.deleted);
   armLocal();
 }
 async function sync(interactive=false){
