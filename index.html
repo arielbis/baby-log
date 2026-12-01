@@ -45,6 +45,9 @@ input,select{font:inherit}
 .who .age{color:var(--blue);font-size:19px}
 .vitwarn{display:block;width:100%;margin:-8px 0 14px;padding:10px 14px;border-radius:14px;background:#fff1e6;border:1.5px solid #f6c9a4;color:#9a3d0a;font-size:15px;font-weight:500;text-align:center}
 .vitwarn[hidden]{display:none}
+.srvline{margin:-10px 0 12px;text-align:center;font-size:13px;color:var(--muted)}
+.srvline.warn{color:#a12a2a;font-weight:500}
+.srvline[hidden]{display:none}
 .nextfeed{margin:-6px 0 14px;padding:10px 14px;border-radius:14px;background:#eef4ff;border:1.5px solid #c9d9fb;color:#24408e;font-size:15px;text-align:center}
 .nextfeed b{font-size:17px}
 .nextfeed.late{background:#fdeeee;border-color:#f3c2c2;color:#a12a2a}
@@ -93,6 +96,18 @@ input,select{font:inherit}
 .clock{font-size:34px;font-weight:700;text-align:center;direction:ltr;color:var(--tea-ink);margin:4px 0 8px}
 .mlpick{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .mlpick button{flex:1;min-width:54px;border:1px solid var(--tea-line);background:#f3fbf9;border-radius:12px;padding:8px 0;color:var(--tea-ink)}
+.feedall .fsess{border-radius:16px;border:1.5px solid var(--tea-line);background:var(--tea-btn);color:#fff;padding:12px 6px;font-size:18px;font-weight:500;display:flex;flex-direction:column;align-items:center;gap:2px}
+.feedall .fsess small{font-size:13px;font-weight:400;opacity:.9;direction:ltr}
+.feedall .fsess.running{background:#2f9e6a;border-color:#2f9e6a;animation:pulse 1.6s infinite}
+.feedall .fman{display:flex;flex-direction:column;gap:6px;border-top:1px dashed var(--tea-line);padding-top:8px}
+.feedall .flabel{font-size:13px;opacity:.8}
+.feedall .ml{flex:0 0 auto;min-height:44px}
+.feedall .ml input{width:30%}
+.feedall .breastadd{background:var(--pink-btn);color:var(--pink-ink);border:1.5px solid var(--pink-line)}
+.seg{display:flex;gap:6px}
+.seg button{flex:1;border:1.5px solid var(--line);background:#f6f8fd;border-radius:12px;padding:10px 2px;font-size:15px}
+.seg button.sel{background:var(--blue);color:#fff;border-color:var(--blue)}
+#feSideRow[hidden],#feMlRow[hidden]{display:none}
 .tummy{background:var(--grn-bg);color:var(--grn-ink)} .tummy .big{background:var(--grn-btn);border-color:var(--grn-line)}
 .meds{background:var(--gry-bg);color:var(--gry-ink)} .meds .big{background:var(--gry-btn);border-color:var(--gry-line)}
 .pump{background:#fdf3ec;color:#8a3b12}
@@ -204,21 +219,27 @@ label.check input{width:20px;height:20px;margin:0}
     </div>
     <div class="avatar"><div><span class="face">👶</span><span id="avatarText"></span></div></div>
   </div>
+  <div class="srvline" id="srvLine" hidden></div>
   <button class="vitwarn" id="vitWarn" hidden></button>
   <div class="nextfeed" id="nextFeed" hidden></div>
 
   <div class="board">
     <div class="grid">
-      <div class="tile bottle">
-        <h2>בקבוק</h2>
-        <div class="presets">
-          <button data-ml="60">60</button><button data-ml="90">90</button><button data-ml="120">120</button><button data-ml="150">150</button>
+      <div class="tile bottle feedall wide2">
+        <h2>האכלה</h2>
+        <button class="fsess" id="feedSession"><span id="fsLabel">▶ התחלת האכלה</span><small id="fsSub"></small></button>
+        <div class="fman">
+          <span class="flabel">הוספה ידנית</span>
+          <div class="presets">
+            <button data-ml="60">60</button><button data-ml="90">90</button><button data-ml="120">120</button><button data-ml="150">150</button>
+          </div>
+          <div class="ml">
+            <input id="mlInput" type="number" inputmode="numeric" placeholder="מ״ל" min="1" max="400">
+            <button class="add" id="bottleBtn">🍼 בקבוק</button>
+            <button class="add breastadd" id="manualBreast">🤱 הנקה</button>
+          </div>
         </div>
-        <div class="ml">
-          <input id="mlInput" type="number" inputmode="numeric" placeholder="מ״ל" min="1" max="400">
-          <button class="add" id="bottleBtn"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><path d="M10 2h4M10 2v3l-2 3v12a2 2 0 0 0 2 2h4a2 2 0 0 0 2-2V8l-2-3V2"/><path d="M8 12h8"/></svg>הוספה</button>
-        </div>
-        <button class="session" id="bottleSession"><span id="bsLabel">▶ התחלת האכלה</span><small id="bsSub"></small></button>
+        <small class="medlast" id="feedLast"></small>
       </div>
 
       <div class="tile diaper">
@@ -228,18 +249,6 @@ label.check input{width:20px;height:20px;margin:0}
           <button class="chip" data-diaper="poo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.7-9h1.8a4.5 4.5 0 1 1 0 9z"/></svg>קקי</button>
           <button class="chip" data-diaper="both"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9.9 4.6 12 2l2.1 2.6L17 3.5l-.3 3.3 3.3.3-1.1 2.9L21.5 12l-2.6 2.1 1.1 2.9-3.3.3.3 3.3-2.9-1.1L12 22l-2.1-2.6L7 20.5l.3-3.3-3.3-.3 1.1-2.9L2.5 12l2.6-2.1L4 7l3.3-.3L7 3.5z"/></svg>גם וגם</button>
         </div>
-      </div>
-
-      <div class="tile feed">
-        <h2>האכלה · הנקה</h2>
-        <div class="sides">
-          <button data-side="ימין">ימין</button>
-          <button data-side="שמאל">שמאל</button>
-        </div>
-        <button class="big" id="feedBtn">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
-          <span id="feedLabel">הנקה</span><small id="feedSub"></small>
-        </button>
       </div>
 
       <div class="tile pump">
@@ -379,18 +388,6 @@ label.check input{width:20px;height:20px;margin:0}
 </section>
 
 <!-- ===== SHEETS ===== -->
-<div class="overlay" id="breastEndSheet"><div class="sheet">
-  <h3>סיום הנקה</h3>
-  <div class="clock" id="brClock" style="color:var(--pink-ink)">00:00</div>
-  <p class="note" id="brInfo"></p>
-  <label>נתתם גם בקבוק? כמה מ״ל (לא חובה)</label>
-  <input id="brMl" type="number" inputmode="numeric" min="1" max="400" placeholder="ריק = רק הנקה">
-  <div class="mlpick"><button data-brml="20">20</button><button data-brml="30">30</button><button data-brml="60">60</button><button data-brml="90">90</button><button data-brml="120">120</button></div>
-  <button class="btn" id="brSave" style="background:var(--pink-ink)">שמירה</button>
-  <button class="btn sec" id="brBack">חזרה (הטיימר ממשיך)</button>
-  <button class="btn danger" id="brDiscard">ביטול הסשן בלי לשמור</button>
-</div></div>
-
 <div class="overlay" id="pumpEndSheet"><div class="sheet">
   <h3>סיום שאיבה</h3>
   <p class="note" id="peInfo"></p>
@@ -407,15 +404,19 @@ label.check input{width:20px;height:20px;margin:0}
   <button class="btn danger" id="peDiscard">ביטול הסשן בלי לשמור</button>
 </div></div>
 
-<div class="overlay" id="bottleEndSheet"><div class="sheet">
-  <h3>סיום האכלה בבקבוק</h3>
-  <div class="clock" id="beClock">00:00</div>
-  <label>כמה מ״ל התינוק/ת אכל/ה?</label>
-  <input id="beMl" type="number" inputmode="numeric" min="1" max="400" placeholder="מ״ל">
-  <div class="mlpick"><button data-beml="30">30</button><button data-beml="60">60</button><button data-beml="90">90</button><button data-beml="120">120</button><button data-beml="150">150</button></div>
-  <button class="btn" id="beSave">שמירה</button>
-  <button class="btn sec" id="beBack">חזרה (הטיימר ממשיך)</button>
-  <button class="btn danger" id="beDiscard">ביטול הסשן בלי לשמור</button>
+<div class="overlay" id="feedEndSheet"><div class="sheet">
+  <h3>סיום האכלה</h3>
+  <div class="clock" id="feClock">00:00</div>
+  <label>מה היה?</label>
+  <div class="seg"><button data-fekind="bottle">🍼 בקבוק</button><button data-fekind="breast">🤱 הנקה</button><button data-fekind="both">🤱+🍼 שניהם</button></div>
+  <div id="feSideRow"><label>איזה צד?</label>
+    <div class="seg"><button data-feside="ימין">ימין</button><button data-feside="שמאל">שמאל</button><button data-feside="שניהם">שני הצדדים</button></div></div>
+  <div id="feMlRow"><label id="feMlLabel">כמה מ״ל?</label>
+    <input id="feMl" type="number" inputmode="numeric" min="1" max="400" placeholder="מ״ל">
+    <div class="mlpick"><button data-feml="30">30</button><button data-feml="60">60</button><button data-feml="90">90</button><button data-feml="120">120</button><button data-feml="150">150</button></div></div>
+  <button class="btn" id="feSave">שמירה</button>
+  <button class="btn sec" id="feBack">חזרה (הטיימר ממשיך)</button>
+  <button class="btn danger" id="feDiscard">ביטול הסשן בלי לשמור</button>
 </div></div>
 
 <div class="overlay" id="medSheet"><div class="sheet">
@@ -550,33 +551,6 @@ $$('[data-side]').forEach(b=>b.onclick=()=>{side=side===b.dataset.side?'':b.data
 function renderSides(){$$('[data-side]').forEach(b=>b.classList.toggle('sel',b.dataset.side===side));}
 
 // breastfeeding: tap to start timer, tap again to stop & log
-$('#feedBtn').onclick=()=>{
-  if(!state.timers.breast)return toggleTimer('breast',{side});
-  const r=state.timers.breast;
-  $('#brMl').value='';$('#brClock').textContent=clock(Date.now()-r.t);
-  $('#brInfo').textContent=`התחלה ${hm(r.t)}${side?' · צד '+side:''}`;
-  $('#breastEndSheet').classList.add('show');
-};
-$$('[data-brml]').forEach(b=>b.onclick=()=>{$('#brMl').value=b.dataset.brml;});
-$('#brBack').onclick=()=>$('#breastEndSheet').classList.remove('show');
-$('#brSave').onclick=()=>{
-  const r=state.timers.breast;if(!r){$('#breastEndSheet').classList.remove('show');return;}
-  const ml=parseInt($('#brMl').value,10);
-  clearTimer('breast');
-  const e={id:uid(),type:'breast',t:r.t,end:Date.now(),mod:Date.now(),...r.extra};
-  if(side)e.side=side;else delete e.side;
-  if(ml>0)e.ml=ml;
-  state.entries.push(e);
-  if(e.side){state.lastSide=e.side;side=e.side==='ימין'?'שמאל':'ימין';}
-  $('#breastEndSheet').classList.remove('show');save();
-  toast(`🤱 הנקה: ${dur(e.end-e.t)}${e.ml?' + בקבוק '+e.ml+' מ״ל':''}`,()=>{setTimer('breast',r);removeEntry(e.id);});
-  if(navigator.vibrate)navigator.vibrate(30);
-};
-$('#brDiscard').onclick=()=>{
-  const r=state.timers.breast;clearTimer('breast');
-  $('#breastEndSheet').classList.remove('show');save();
-  toast('סשן ההנקה בוטל',()=>{setTimer('breast',r);save();});
-};
 $('#sleepBtn').onclick=()=>toggleTimer('sleep');
 $('#tummyBtn').onclick=()=>toggleTimer('tummy');
 function toggleTimer(type,extra={}){
@@ -665,9 +639,9 @@ function editFields(){
   $('#lblStart').textContent=TIMED.includes(t)?'שעת התחלה':'שעה';
 }
 $('#editType').onchange=editFields;
-function openEdit(id){
+function openEdit(id,preset){
   editIsNew=!id;
-  editing=id?state.entries.find(x=>x.id===id):{type:'breast',t:Date.now()-15*60000};
+  editing=id?state.entries.find(x=>x.id===id):{type:preset||'breast',t:Date.now()-15*60000};
   if(!editing)return;
   $('#editTitle').textContent=editIsNew?'הוספת תיעוד':'עריכת תיעוד';
   $('#editType').value=editing.type;
@@ -772,13 +746,11 @@ function render(){
   renderNextFeed();
 
   renderSides();
-  if($('#bottleSession'))renderBottleSession();
+  renderFeedSession();
   if($('#pumpRun'))renderPumpSession();
-  timerBtn('breast','#feedBtn','#feedLabel','#feedSub','הנקה','סיום הנקה');
   timerBtn('sleep','#sleepBtn','#sleepLabel','#sleepSub','נרדם/ה','התעורר/ה');
   timerBtn('tummy','#tummyBtn','#tummyLabel','#tummySub','התחלה','סיום');
   $('#tummyIcon').setAttribute('d',state.timers.tummy?'M6 4h4v16H6zM14 4h4v16h-4z':'M6 3l14 9-14 9z');
-  if(!state.timers.breast){const lb=last('breast');$('#feedSub').textContent=lb?`אחרונה ${hm(lb.t)}${lb.side?' · '+lb.side:''}`:'';}
   const lm=last('med');$('#medSub').textContent=lm?`אחרונה: ${lm.med} · ${hm(lm.t)}`:'';
 
   // today summary
@@ -808,11 +780,13 @@ function timerBtn(type,btn,lab,sub,idle,run){
 const FEED_FROM={both:['breast','bottle'],breast:['breast'],bottle:['bottle']};
 function feedFrom(){const v=state.profile&&state.profile.feedFrom;return FEED_FROM[v]?v:'both';}
 function feedEvery(){const v=state.profile&&state.profile.feedEvery;return v===undefined?4:+v;}
+// a breastfeeding record with a bottle amount ("הנקה + בקבוק") also counts as a bottle feeding
+const countsAsFeed=(e,types)=>types.includes(e.type)||(types.includes('bottle')&&e.type==='breast'&&e.ml>0);
 function renderNextFeed(){
   const el=$('#nextFeed');if(!el)return;
   const every=feedEvery(),types=FEED_FROM[feedFrom()];
-  const running=types.map(k=>state.timers[k]).filter(Boolean).sort((a,b)=>b.t-a.t)[0];
-  const lastF=lastOf(types);
+  const running=[...types,'feed'].map(k=>state.timers[k]).filter(Boolean).sort((a,b)=>b.t-a.t)[0];
+  const lastF=sorted().find(e=>countsAsFeed(e,types));
   const start=Math.max(running?running.t:0,lastF?lastF.t:0);
   if(!every||!start){el.hidden=true;return;}
   const next=start+every*36e5,left=next-Date.now();
@@ -883,41 +857,70 @@ function renderStats(){
 }
 setInterval(render,30000);
 
-/* ================= bottle feeding session ================= */
+/* ================= feeding session: one timer, then bottle and/or breastfeeding ================= */
 const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return (h?h+':'+pad(m):pad(m))+':'+pad(s%60);};
-function renderBottleSession(){
-  const r=state.timers.bottle;
-  $('#bottleSession').classList.toggle('running',!!r);
-  $('#bsLabel').textContent=r?'■ סיום האכלה':'▶ התחלת האכלה';
-  $('#bsSub').textContent=r?clock(Date.now()-r.t):'';
-  if(r&&$('#bottleEndSheet').classList.contains('show'))$('#beClock').textContent=clock(Date.now()-r.t);
+const FEED_KEYS=['feed','bottle','breast'];   // 'bottle'/'breast': sessions started on an older app version
+const feedKey=()=>FEED_KEYS.find(k=>state.timers[k]);
+let feKind='bottle',feSide='';
+function renderFeedSession(){
+  const btn=$('#feedSession');if(!btn)return;
+  const k=feedKey(),r=k&&state.timers[k];
+  btn.classList.toggle('running',!!r);
+  $('#fsLabel').textContent=r?'■ סיום האכלה':'▶ התחלת האכלה';
+  $('#fsSub').textContent=r?`מ-${hm(r.t)} · ${clock(Date.now()-r.t)}`:'';
+  if(r&&$('#feedEndSheet').classList.contains('show'))$('#feClock').textContent=clock(Date.now()-r.t);
+  const lf=lastOf(['breast','bottle']);
+  $('#feedLast').textContent=!lf?'':'אחרונה: '+(lf.type==='bottle'?`🍼 בקבוק ${lf.ml||''} מ״ל`:
+    `🤱 הנקה${lf.side?' · '+(lf.side==='שניהם'?'שני הצדדים':lf.side):''}${lf.ml?' + בקבוק '+lf.ml+' מ״ל':''}`)+` · ${hm(lf.t)}`;
 }
-$('#bottleSession').onclick=()=>{
-  if(!state.timers.bottle){
-    setTimer('bottle',{t:Date.now(),extra:{}});save();
-    toast('🍼 האכלה בבקבוק התחילה',()=>{clearTimer('bottle');save();});
+function feSet(kind,sd){
+  if(kind)feKind=kind; if(sd!==undefined)feSide=sd;
+  $$('[data-fekind]').forEach(b=>b.classList.toggle('sel',b.dataset.fekind===feKind));
+  $$('[data-feside]').forEach(b=>b.classList.toggle('sel',b.dataset.feside===feSide));
+  $('#feSideRow').hidden=feKind==='bottle';
+  $('#feMlRow').hidden=feKind==='breast';
+  $('#feMlLabel').textContent=feKind==='bottle'?'כמה מ״ל אכל/ה?':'כמה מ״ל בבקבוק?';
+}
+$('#feedSession').onclick=()=>{
+  const k=feedKey();
+  if(!k){
+    setTimer('feed',{t:Date.now(),extra:{}});save();
+    toast('🍼 האכלה התחילה',()=>{clearTimer('feed');save();});
   }else{
-    $('#beMl').value='';$('#beClock').textContent=clock(Date.now()-state.timers.bottle.t);
-    $('#bottleEndSheet').classList.add('show');setTimeout(()=>$('#beMl').focus(),100);
+    const r=state.timers[k];
+    $('#feMl').value='';$('#feClock').textContent=clock(Date.now()-r.t);
+    const other=state.lastSide==='ימין'?'שמאל':state.lastSide==='שמאל'?'ימין':'';   // suggest the other side
+    feSet(k==='bottle'?'bottle':k==='breast'?'breast':(state.lastFeedKind||'bottle'),other);
+    $('#feedEndSheet').classList.add('show');
   }
   if(navigator.vibrate)navigator.vibrate(30);
 };
-$$('[data-beml]').forEach(b=>b.onclick=()=>{$('#beMl').value=b.dataset.beml;});
-$('#beBack').onclick=()=>$('#bottleEndSheet').classList.remove('show');
-$('#beSave').onclick=()=>{
-  const r=state.timers.bottle;if(!r){$('#bottleEndSheet').classList.remove('show');return;}
-  const ml=parseInt($('#beMl').value,10);
-  if(!ml||ml<1){$('#beMl').focus();toast('הזינו כמה מ״ל');return;}
-  clearTimer('bottle');
-  const e={id:uid(),type:'bottle',t:r.t,end:Date.now(),ml,mod:Date.now()};
-  state.entries.push(e);$('#bottleEndSheet').classList.remove('show');save();
-  toast(`🍼 בקבוק ${ml} מ״ל · ${dur(e.end-e.t)}`,()=>{setTimer('bottle',r);removeEntry(e.id);});
+$$('[data-fekind]').forEach(b=>b.onclick=()=>feSet(b.dataset.fekind));
+$$('[data-feside]').forEach(b=>b.onclick=()=>feSet(null,feSide===b.dataset.feside?'':b.dataset.feside));
+$$('[data-feml]').forEach(b=>b.onclick=()=>{$('#feMl').value=b.dataset.feml;});
+$('#feBack').onclick=()=>$('#feedEndSheet').classList.remove('show');
+$('#feSave').onclick=()=>{
+  const k=feedKey(),r=k&&state.timers[k];if(!r){$('#feedEndSheet').classList.remove('show');return;}
+  const ml=parseInt($('#feMl').value,10)||0;
+  if(feKind!=='breast'&&ml<1){$('#feMl').focus();toast(feKind==='bottle'?'הזינו כמה מ״ל':'הזינו כמה מ״ל בבקבוק, או בחרו "הנקה"');return;}
+  clearTimer(k);
+  const e={id:uid(),type:feKind==='bottle'?'bottle':'breast',t:r.t,end:Date.now(),mod:Date.now()};
+  if(feKind!=='breast')e.ml=ml;                  // "both" = breastfeeding record with the bottle amount
+  if(feKind!=='bottle'&&feSide)e.side=feSide;
+  state.entries.push(e);state.lastFeedKind=feKind;
+  if(e.side==='ימין'||e.side==='שמאל')state.lastSide=e.side;
+  $('#feedEndSheet').classList.remove('show');save();
+  const what=feKind==='bottle'?`🍼 בקבוק ${ml} מ״ל`:`🤱 הנקה${e.ml?' + בקבוק '+e.ml+' מ״ל':''}`;
+  toast(`${what} · ${dur(e.end-e.t)}`,()=>{setTimer(k,r);removeEntry(e.id);});
+  if(navigator.vibrate)navigator.vibrate(30);
 };
-$('#beDiscard').onclick=()=>{
-  const r=state.timers.bottle;clearTimer('bottle');
-  $('#bottleEndSheet').classList.remove('show');save();
-  toast('הסשן בוטל',()=>{setTimer('bottle',r);save();});
+$('#feDiscard').onclick=()=>{
+  const k=feedKey(),r=k&&state.timers[k];if(r)clearTimer(k);
+  $('#feedEndSheet').classList.remove('show');save();
+  if(r)toast('סשן ההאכלה בוטל',()=>{setTimer(k,r);save();});
 };
+$('#manualBreast').onclick=()=>openEdit(null,'breast');
+
 /* ================= pumping session with countdown ================= */
 let audioCtx=null,peSide='שניהם';
 function beep(){
@@ -990,11 +993,25 @@ $('#peDiscard').onclick=()=>{
 // when the app comes back to the screen, catch a countdown that ended meanwhile
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)renderPumpSession();});
 
+/* when the server's data last changed (by any phone), and a warning if this phone lost contact */
+function renderSrvLine(){
+  const el=$('#srvLine');if(!el)return;
+  if(!connected()){el.hidden=true;return;}
+  const num=k=>{try{return +localStorage.getItem(k)||0;}catch(e){return 0;}};
+  const v=+lastVer>1e12?+lastVer:num('babylog.lastSync'),seen=num('babylog.lastCheck')||num('babylog.lastSync');
+  const when=t=>dayKey(t)===dayKey(Date.now())?hm(t):new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' '+hm(t);
+  el.hidden=!v&&!seen;
+  const lost=seen&&Date.now()-seen>2*60000;
+  el.classList.toggle('warn',!!lost);
+  el.textContent=(v?`☁️ עדכון אחרון בשרת: ${when(v)}`:'☁️')+(lost?` · ⚠️ אין קשר לשרת מאז ${when(seen)}`:'');
+}
+
 // live clocks for every running timer, once a second
 setInterval(()=>{
-  renderBottleSession();
+  renderSrvLine();
+  renderFeedSession();
   renderPumpSession();
-  [['breast','#feedSub'],['sleep','#sleepSub'],['tummy','#tummySub']].forEach(([k,s])=>{
+  [['sleep','#sleepSub'],['tummy','#tummySub']].forEach(([k,s])=>{
     const r=state.timers[k];if(r)$(s).textContent=`מ-${hm(r.t)} · ${clock(Date.now()-r.t)}`;});
 },1000);
 
@@ -1082,7 +1099,7 @@ async function sync(interactive=false){
     const j=await call('sync',{data:state});
     merge(j.data);
     if(j.version){lastVer=j.version;localStorage.setItem('babylog.ver',lastVer);}
-    localStorage.setItem('babylog.lastSync',Date.now());
+    localStorage.setItem('babylog.lastSync',Date.now());localStorage.setItem('babylog.lastCheck',Date.now());
     save(false);setDot('on');driveUI();
     if(interactive)toast('סונכרן עם הדרייב ✓');
   }catch(e){
@@ -1118,7 +1135,8 @@ window.addEventListener('online',()=>sync(false));
 async function poll(){
   if(!connected()||document.hidden||syncing)return;
   if(dirty)return sync(false);
-  try{const j=await call('version');if(j.version&&j.version!==lastVer)sync(false);else setDot('on');}
+  try{const j=await call('version');try{localStorage.setItem('babylog.lastCheck',Date.now());}catch(_){}
+    if(j.version&&j.version!==lastVer)sync(false);else setDot('on');}
   catch(e){setDot('err');}
 }
 setInterval(poll,10000);
